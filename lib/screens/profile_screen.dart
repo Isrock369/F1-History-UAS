@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../core/app_info.dart';
 import '../core/theme.dart';
 import '../core/teams.dart';
 import '../widgets/f1_widgets.dart';
@@ -123,7 +124,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const _PreferenceTile(
                     icon: Icons.info_outline_rounded,
                     title: 'Tentang F1 HISTORY',
-                    subtitle: 'Versi 5.0 · Informasi aplikasi.',
+                    subtitle: 'Versi ${AppInfo.version} · Informasi aplikasi.',
                     trailing: Icon(Icons.chevron_right_rounded, color: AppColors.muted, size: 20),
                   ),
                   const SizedBox(height: 16),

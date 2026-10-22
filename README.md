@@ -44,7 +44,7 @@ Navigasi utama: **Beranda / Grand Prix / Klasemen / Profil**. Branding layar tet
 | `shared_preferences` | `^2.3.2` | Penyimpanan nama, tim, dan status profil. |
 | `google_fonts` | `^6.2.1` | Tipografi Inter dan Roboto Mono. |
 | `video_player` | `^2.9.2` | Pemutaran video splash lokal. |
-| `flutter_test` | Flutter SDK | Perangkat pengujian; tes bawaan perlu disesuaikan. |
+| `flutter_test` | Flutter SDK | Tes versi, state tahun, model JSON, dan service API. |
 | `flutter_lints` | `^5.0.0` | Aturan analisis statis Dart. |
 
 Versi package di tabel merupakan batas dependency pada `pubspec.yaml`. Versi hasil resolusi tercatat dalam `pubspec.lock`; sertakan berkas tersebut dalam repositori aplikasi.
@@ -93,7 +93,7 @@ F1-History/
 │   ├── screens/             Halaman dan penyajian data
 │   ├── services/            HTTP, validasi, retry, dan cache
 │   └── widgets/             Komponen UI bersama dan status data
-├── test/                    Tes bawaan yang perlu disesuaikan
+├── test/                    Tes versi, state tahun, model JSON, dan service API
 ├── pubspec.yaml             Konfigurasi, dependency, dan aset
 ├── pubspec.lock             Versi dependency hasil resolusi
 ├── prepare_android.sh       Skrip penyiapan ulang konfigurasi Android
@@ -208,7 +208,27 @@ Checklist uji lanjutan:
 - [ ] Catat alur offline, online, dan tombol Coba Lagi. Gunakan data yang belum masuk cache agar terjadi permintaan jaringan.
 - [ ] Dokumentasikan kondisi data kosong, timeout, dan rate-limit jika dapat direproduksi.
 
-**Catatan kualitas:** `test/widget_test.dart` masih tes counter bawaan yang merujuk `MyApp`, sedangkan aplikasi memakai `F1HistoryApp`. Tes belum sesuai dengan aplikasi; keberhasilan `flutter test` belum dinyatakan. Teks versi di Profil juga masih `5.0`, berbeda dari versi project `13.0.0+13`. Pembaruan README ini tidak mengubah kedua bagian kode tersebut.
+### Pengujian otomatis
+
+Tes counter bawaan telah diganti dengan tes yang sesuai domain F1 HISTORY:
+
+| Berkas | Cakupan |
+| --- | --- |
+| `test/app_info_test.dart` | Kesesuaian versi Profil dengan `pubspec.yaml` serta notifikasi perubahan tahun. |
+| `test/openf1_models_test.dart` | Konversi JSON, fallback atribut/tanggal, waktu kualifikasi, status hasil, dan selisih poin. |
+| `test/openf1_service_test.dart` | URL/metode/header HTTP, pengurutan dan penyaringan, cache, klasifikasi, data kosong, serta error HTTP/JSON/koneksi. |
+
+Jalankan dari folder utama project setelah `flutter pub get`:
+
+```bash
+flutter test
+```
+
+Pada 22 Oktober 2026, **15 tes lulus** melalui `flutter test --no-pub` dengan dependency lokal yang sudah terpasang. Service diuji menggunakan `MockClient` dari package `http`, sehingga tidak memerlukan akses OpenF1 dan tidak bergantung pada data server yang berubah. Data tiruan hanya digunakan dalam tes, bukan pada aplikasi.
+
+Profil sekarang menampilkan versi **13.0.0**, bersumber dari `AppInfo.version` pada `lib/core/app_info.dart`. Tes membandingkannya dengan versi utama pada `pubspec.yaml` (tanpa nomor build `+13`), sehingga perubahan versi project yang belum disinkronkan akan terdeteksi.
+
+Tes tersebut merupakan tes unit, bukan pengujian widget atau end-to-end. Playback video, tampilan `FutureBuilder`, persistensi setelah restart, dan interaksi lengkap pada HP tetap perlu diuji secara terpisah. Pemeriksaan statis file baru dan tes tidak menemukan masalah; halaman Profil masih memiliki dua pemberitahuan deprecation `withOpacity` dari kode yang sudah ada.
 
 ## Pengumpulan UTS
 
