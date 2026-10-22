@@ -1,96 +1,228 @@
-# F1 HISTORY — Flutter
+# F1 HISTORY
 
-Versi ini dibuat ulang agar mengikuti UI/UX Figma **F1 HISTORY** dan mengambil data Formula 1 dari **OpenF1**.
+Aplikasi informasi Formula 1 berbasis **Flutter dan Dart** untuk tugas **Ujian Tengah Semester (UTS) Pemrograman Mobile**. Aplikasi mengambil data historis melalui API OpenF1, mengolah JSON menjadi model Dart, dan menampilkannya pada antarmuka bertema gelap dengan aksen merah.
 
-## Yang sudah disesuaikan dengan Figma
+## Identitas Penyusun
 
-- Warna: `#0B0B0F`, `#17171C`, `#22222A`, `#2E2E38`, merah F1 `#E10600`.
-- Tipografi dan hierarchy mengikuti Inter + Roboto Mono dari desain.
-- Welcome/Profile setup dengan grid tim.
-- Home dengan season summary, hero Grand Prix, weekend sessions, dan podium terakhir.
-- Grand Prix dengan year picker, hero GP, dan kalender berbentuk card.
-- Detail Grand Prix dengan event card, circuit image, dan daftar sesi.
-- Hasil Practice dengan selector FP1/FP2/FP3 dan klasifikasi.
-- Hasil Qualifying dengan Q1/Q2/Q3.
-- Hasil Race dengan telemetry, klasifikasi, gap, dan poin.
-- Klasemen pembalap + klasemen konstruktor.
-- Profile/preferences, loading, error, dan empty states.
-- Bottom navigation mengikuti struktur Figma: Beranda / Grand Prix / Klasemen / Profil.
+| Keterangan | Identitas |
+| --- | --- |
+| Nama | Moh. Isro' Ridzaul Karim |
+| NIM | 240605110231 |
+| Program Studi | Teknik Informatika |
+| Fakultas | Sains dan Teknologi |
+| Universitas | Universitas Islam Negeri Maulana Malik Ibrahim Malang |
+| Mata Kuliah | Pemrograman Mobile |
+| Tahun | 2026 |
 
-## OpenF1 yang dipakai
+## Deskripsi Singkat
 
-Base URL: `https://api.openf1.org/v1`
+F1 HISTORY membantu pengguna menelusuri kalender Grand Prix, sesi latihan, kualifikasi, hasil balapan, dan klasemen. Data balapan berasal dari API, bukan daftar hasil yang ditulis langsung pada tampilan. Nama pengguna dan tim favorit disimpan secara lokal.
 
-- `meetings` → kalender Grand Prix
-- `sessions` → Practice / Qualifying / Race
-- `drivers` → nama, nomor, tim, warna tim
-- `session_result` → hasil Practice, Qualifying, Race
-- `championship_drivers` → klasemen pembalap
-- `championship_teams` → klasemen konstruktor
+Versi project pada `pubspec.yaml` adalah **13.0.0+13**. Musim awal adalah **2025**, dengan pilihan **2023, 2024, dan 2025**. Pilihan musim tidak otomatis mengikuti tahun berjalan. Pemilihan API mengikuti klarifikasi dosen yang disampaikan mahasiswa bahwa penyedia API boleh dipilih secara bebas.
 
-Aplikasi default ke **musim 2025** agar sesuai desain Figma dan tetap memakai data historis. Pilihan kalender dibatasi ke 2023–2025 untuk jalur data historis OpenF1 tanpa autentikasi.
+## Fitur Utama
 
-## PENTING — cara pertama kali membuka di Android Studio
+- **Splash Monaco:** video lokal `assets/video/splash_monaco.mp4` sekitar 7,73 detik, fullscreen, tanpa suara, dan tidak diulang. Setelah selesai, aplikasi menuju Welcome atau Beranda sesuai status profil. Tersedia fallback ketika pemutaran gagal.
+- **Welcome:** pengisian nama dan pemilihan tim favorit sebelum masuk aplikasi.
+- **Beranda dinamis:** sapaan, ringkasan musim, sorotan Grand Prix, sesi, dan podium terakhir. Ikon kanan atas menjadi shortcut ke Profil.
+- **Grand Prix:** kalender balapan dan pemilih tahun yang dipakai bersama oleh Beranda, Grand Prix, dan Klasemen.
+- **Detail Grand Prix:** informasi lokasi, sirkuit, tanggal, serta daftar sesi.
+- **Hasil sesi:** latihan FP1/FP2/FP3, catatan Q1/Q2/Q3 pada kualifikasi, serta klasifikasi Race dengan lap, waktu, gap, dan poin sesuai ketersediaan data.
+- **Klasemen:** peringkat serta poin pembalap dan konstruktor sesuai musim terpilih.
+- **Profil:** perubahan nama dan tim favorit melalui `SharedPreferences`, tanpa akun server.
+- **Status data:** loading, success, error dengan tombol **Coba Lagi**, dan tampilan data kosong.
 
-Folder `android/` sengaja **tidak disertakan**. Alasannya: sebelumnya Gradle/AGP bawaan ZIP tidak cocok dengan versi Flutter terbaru di komputer Anda. Sekarang konfigurasi Android dibuat langsung oleh Flutter SDK yang terpasang di Mac Anda sehingga lebih aman.
+Navigasi utama: **Beranda / Grand Prix / Klasemen / Profil**. Branding layar tetap **F1 HISTORY**; nama penyedia API dijelaskan dalam dokumentasi teknis, bukan sebagai branding utama antarmuka.
 
-### 1. Extract ZIP
+## Teknologi dan Package
 
-Extract project, lalu buka folder project di Android Studio.
+| Teknologi / package | Konfigurasi project | Kegunaan |
+| --- | --- | --- |
+| Flutter | Flutter SDK | Antarmuka dan aplikasi Android. |
+| Dart | `>=3.4.0 <4.0.0` | Bahasa pemrograman, model, dan proses asinkron. |
+| `http` | `^1.2.2` | HTTP GET dan pembacaan respons server. |
+| `shared_preferences` | `^2.3.2` | Penyimpanan nama, tim, dan status profil. |
+| `google_fonts` | `^6.2.1` | Tipografi Inter dan Roboto Mono. |
+| `video_player` | `^2.9.2` | Pemutaran video splash lokal. |
+| `flutter_test` | Flutter SDK | Perangkat pengujian; tes bawaan perlu disesuaikan. |
+| `flutter_lints` | `^5.0.0` | Aturan analisis statis Dart. |
 
-### 2. Jalankan sekali saja di Terminal Android Studio
+Versi package di tabel merupakan batas dependency pada `pubspec.yaml`. Versi hasil resolusi tercatat dalam `pubspec.lock`; sertakan berkas tersebut dalam repositori aplikasi.
 
-```bash
-bash prepare_android.sh
+## API dan Asynchronous Programming
+
+Base URL pada service:
+
+```text
+https://api.openf1.org/v1
 ```
 
-Script tersebut akan:
+| Endpoint | Parameter | Pemakaian |
+| --- | --- | --- |
+| `/meetings` | `year` | Kalender, lokasi, dan tanggal Grand Prix. |
+| `/sessions` | `meeting_key` | Sesi pada Grand Prix terpilih. |
+| `/drivers` | `session_key` | Nama, nomor, dan tim pembalap. |
+| `/session_result` | `session_key` | Hasil latihan, kualifikasi, dan Race. |
+| `/championship_drivers` | `session_key` | Posisi dan poin pembalap. |
+| `/championship_teams` | `session_key` | Posisi dan poin konstruktor. |
 
-1. membuat folder Android dengan versi Gradle/AGP yang cocok dengan Flutter Anda;
-2. menambahkan izin Internet;
-3. menjalankan `flutter pub get`.
+Contoh URL kalender: `https://api.openf1.org/v1/meetings?year=2024`.
 
-### 3. Jalankan aplikasi
+Alur pengolahan data:
 
-- Buka `lib/main.dart`
-- Pilih emulator **Pixel 5** atau HP Android
-- Tekan tombol **Run ▶**
+1. Halaman meminta data ke `OpenF1Service` melalui `Future` dan `async/await`.
+2. Service menyusun URL dan mengirim HTTP GET dengan batas waktu 25 detik.
+3. Status respons diperiksa; kegagalan koneksi, timeout, status 401/403, 429, dan status selain 200 ditangani.
+4. `jsonDecode` membaca respons JSON, lalu service memeriksa bahwa hasilnya berupa daftar.
+5. Factory `fromJson` mengubah objek JSON menjadi model seperti `Meeting`, `Session`, `Driver`, dan `SessionResult`.
+6. Data disaring, diurutkan, dan dihubungkan melalui `meeting_key`, `session_key`, atau nomor pembalap.
+7. `FutureBuilder` memilih loading, error, data kosong, atau konten sukses sesuai `snapshot`.
 
-Atau:
+Service memakai cache **di memori selama 30 menit**, antrean dengan jarak minimum 900 ms antarpermintaan, serta maksimal empat retry tambahan untuk HTTP 429. Cache bukan penyimpanan offline permanen. Data yang tidak tersedia tidak diganti dengan hasil buatan. Implementasi saat ini tidak mengirim API key atau token autentikasi; ketersediaan data tetap bergantung pada respons penyedia.
+
+## Struktur Project
+
+```text
+F1-History/
+├── android/                 Konfigurasi dan native launcher Android
+├── assets/video/            Video splash_monaco.mp4
+├── lib/
+│   ├── main.dart            Titik masuk, bootstrap, dan transisi awal
+│   ├── core/                Tema, formatter, tim, navigasi, dan state tahun
+│   ├── models/              Model Dart dan factory fromJson
+│   ├── screens/             Halaman dan penyajian data
+│   ├── services/            HTTP, validasi, retry, dan cache
+│   └── widgets/             Komponen UI bersama dan status data
+├── test/                    Tes bawaan yang perlu disesuaikan
+├── pubspec.yaml             Konfigurasi, dependency, dan aset
+├── pubspec.lock             Versi dependency hasil resolusi
+├── prepare_android.sh       Skrip penyiapan ulang konfigurasi Android
+└── README.md                Dokumentasi project
+```
+
+## Langkah Menjalankan Aplikasi
+
+### 1. Siapkan lingkungan
+
+- Flutter SDK yang kompatibel dengan konfigurasi project beserta Dart bawaannya sudah tersedia pada PATH.
+- Android Studio dengan plugin Flutter/Dart serta Android SDK sudah terpasang.
+- Emulator atau HP Android tersedia.
+- Internet tersedia untuk dependency dan data API.
+
+Periksa kesiapan lingkungan:
+
+```bash
+flutter doctor
+```
+
+Selesaikan masalah Android toolchain yang dilaporkan. Jika lisensi Android belum diterima, jalankan `flutter doctor --android-licenses` dan baca persetujuan yang ditampilkan.
+
+### 2. Buka project dan pasang dependency
+
+Alamat remote Git project adalah `https://github.com/Isrock369/F1-History.git`. Untuk menyalin repositori apabila sudah dapat diakses:
+
+```bash
+git clone https://github.com/Isrock369/F1-History.git
+cd F1-History
+flutter pub get
+```
+
+Jika project sudah diunduh atau diekstrak, buka folder yang memuat `pubspec.yaml`, lalu cukup jalankan `flutter pub get` dari folder tersebut.
+
+**Folder `android/` sudah tersedia dan izin Internet sudah tercantum pada manifest utama. Tidak perlu menjalankan `prepare_android.sh` untuk penggunaan normal.** Skrip tersebut menjalankan `flutter create` dan menulis ulang beberapa konfigurasi launcher. Gunakan hanya ketika perlu menyiapkan ulang Android, setelah mencadangkan perubahan project.
+
+### 3. Jalankan pada HP Android atau emulator
+
+Untuk MacBook yang terhubung ke HP melalui USB hub:
+
+1. Aktifkan **Opsi pengembang** dan **USB debugging** pada HP.
+2. Gunakan kabel serta hub yang mendukung transfer data, bukan hanya pengisian daya.
+3. Buka kunci HP, setujui permintaan izin USB debugging komputer, dan pilih mode transfer file jika diperlukan.
+4. Periksa perangkat:
+
+```bash
+flutter devices
+```
+
+Di Android Studio, pilih **HP Android** pada pemilih perangkat, bukan `macOS (desktop)`. Buka `lib/main.dart`, lalu tekan **Run**. Alternatif dari terminal:
 
 ```bash
 flutter run
 ```
 
+Jika terdapat beberapa perangkat, ganti `DEVICE_ID` berikut dengan ID dari `flutter devices`:
+
+```bash
+flutter run -d DEVICE_ID
+```
+
+Untuk emulator, jalankan perangkat virtual dari Device Manager dan pilih sebagai target.
+
+### 4. Coba alur utama
+
+Tunggu splash selesai, isi profil jika diminta, lalu telusuri Beranda, Grand Prix, Klasemen, dan Profil. Ubah tahun pada Grand Prix dan buka hasil sesi. Jika pengambilan data gagal, periksa koneksi lalu tekan **Coba Lagi**.
+
 ## Build APK
 
-Setelah aplikasi berhasil dijalankan:
+Dari folder utama project setelah dependency terpasang:
 
 ```bash
 flutter build apk --release
 ```
 
-APK ada di:
+Jika build berhasil, APK berada di:
 
 ```text
 build/app/outputs/flutter-apk/app-release.apk
 ```
 
-## Catatan
+Perubahan README saja tidak mengubah isi aplikasi dan tidak memerlukan build APK ulang. Konfigurasi release Android saat ini masih menggunakan signing key debug untuk pengembangan, bukan penandatanganan produksi untuk publikasi toko aplikasi.
 
-- Data balapan/klasemen pada aplikasi bukan data dummy; sumbernya OpenF1.
-- Nama pengguna, tim favorit, dan preference disimpan lokal menggunakan SharedPreferences.
-- Image sirkuit/bendera menggunakan URL yang diberikan OpenF1 apabila tersedia.
-- Untuk data yang masih berada pada jendela live OpenF1, server dapat meminta paket berbayar. Karena itu versi ini berfokus pada data historis gratis 2023–2025.
+## Kesesuaian dengan Ketentuan UTS
 
+| Ketentuan | Penerapan pada project |
+| --- | --- |
+| Flutter dan Dart | `pubspec.yaml` dan source dalam `lib/`. |
+| Minimal satu halaman GUI | Beranda, Grand Prix, detail, hasil sesi, Klasemen, dan Profil. |
+| HTTP dan pemeriksaan status respons | `lib/services/openf1_service.dart`. |
+| Konversi JSON menjadi objek Dart | `lib/models/openf1_models.dart` dan pemanggilan `fromJson` di service. |
+| Penyajian data API | Kartu, kalender, klasifikasi sesi, dan klasemen. |
+| Asynchronous programming dengan FutureBuilder | Beranda, Grand Prix, detail, hasil sesi, dan Klasemen. |
+| Loading, success, dan error | Kondisi snapshot serta komponen `lib/widgets/f1_widgets.dart`. |
+| README wajib | Nama, deskripsi, fitur, teknologi/package, dan cara menjalankan tersedia dalam dokumen ini. |
 
-## V4 Clean UI
+Pemetaan tersebut menunjukkan lokasi implementasi, bukan jaminan seluruh skenario telah lulus pengujian atau repositori sudah public.
 
-Pada tampilan aplikasi, label teknis sumber data disembunyikan agar UI lebih clean.
-Aplikasi tetap mengambil data Formula 1 dari OpenF1 pada service layer.
+## Pengujian dan Batas Verifikasi
 
-## Update V8
-- Tombol helm kanan atas di Beranda adalah shortcut ke Profil.
-- Splash memakai kembali komposisi Monaco versi awal.
-- Glow merah di belakang teks F1 HISTORY pada splash dihilangkan.
-- Splash berjalan satu kali ±3,3 detik lalu masuk ke aplikasi.
+Pengujian manual didokumentasikan pada **ITEL itel S686LN, Android 15**, dengan screenshot 21 Oktober 2026. Bukti yang teramati mencakup splash, Welcome, Beranda, kalender 2024/2025, detail, Race, klasemen pembalap, konfirmasi simpan profil, loading, dan error. Gambar tambahan di percakapan memperlihatkan FP3, Kualifikasi, dan Race Abu Dhabi 2025; file asli ketiga gambar tidak lagi tersedia untuk dilampirkan ulang.
+
+Penguji mengonfirmasi hasil Race muncul kembali setelah data seluler diaktifkan. Urutan penekanan tombol retry tidak direkam. Pengamatan tersebut bukan audit seluruh angka API maupun pengujian menyeluruh semua fitur.
+
+Checklist uji lanjutan:
+
+- [ ] Uji isi FP1/FP2 dan perpindahan tab latihan.
+- [ ] Uji klasemen konstruktor serta halaman daftar lengkap.
+- [ ] Uji sinkronisasi tahun pada Beranda, Grand Prix, dan Klasemen, termasuk 2023.
+- [ ] Simpan profil, tutup aplikasi, lalu buka kembali untuk memeriksa persistensi.
+- [ ] Catat alur offline, online, dan tombol Coba Lagi. Gunakan data yang belum masuk cache agar terjadi permintaan jaringan.
+- [ ] Dokumentasikan kondisi data kosong, timeout, dan rate-limit jika dapat direproduksi.
+
+**Catatan kualitas:** `test/widget_test.dart` masih tes counter bawaan yang merujuk `MyApp`, sedangkan aplikasi memakai `F1HistoryApp`. Tes belum sesuai dengan aplikasi; keberhasilan `flutter test` belum dinyatakan. Teks versi di Profil juga masih `5.0`, berbeda dari versi project `13.0.0+13`. Pembaruan README ini tidak mengubah kedua bagian kode tersebut.
+
+## Pengumpulan UTS
+
+Siapkan **dua tautan**: repositori GitHub dan laporan PDF di Google Drive. APK tidak menggantikan source code maupun laporan.
+
+- [ ] Unggah source final, `android/`, `lib/`, aset video, `pubspec.yaml`, `pubspec.lock`, dan README.
+- [ ] Jangan unggah hasil build, cache, `android/local.properties`, atau kredensial/signing key pribadi.
+- [ ] Atur GitHub menjadi **Public** dan pastikan perubahan terakhir sudah di-push.
+- [ ] Sesuaikan laporan dengan versi kode serta bukti pengujian final.
+- [ ] Unggah PDF ke Drive dengan **Anyone with the link / Siapa saja yang memiliki link**, peran **Viewer**.
+- [ ] Uji kedua tautan tanpa login melalui jendela Incognito/Private.
+
+Repositori yang dikonfigurasi: [Isrock369/F1-History](https://github.com/Isrock369/F1-History). Akses public dan kesesuaian isi remote dengan perubahan lokal perlu diperiksa sebelum pengumpulan.
+
+Desain pendukung: [F1 Result / F1 HISTORY](https://www.figma.com/design/gYcAD3aSbGtbRNQ5H3UXag/F1-Result). Screenshot APK menjadi bukti implementasi; frame arsip desain bukan acuan final.
+
+Batas pengumpulan pada dokumen UTS: **Jumat, 23 Oktober 2026, pukul 23.59 WIB**. README diperbarui **22 Oktober 2026** berdasarkan project lokal dan ketentuan tersebut.
