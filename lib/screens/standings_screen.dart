@@ -82,6 +82,9 @@ class _StandingsScreenState extends State<StandingsScreen> {
                   }
 
                   final data = snapshot.data!;
+                  if (data.drivers.isEmpty) {
+                    return EmptyState('Klasemen musim $_year belum tersedia.');
+                  }
                   final completed = data.meetings.where((m) => m.dateEnd.isBefore(DateTime.now())).length;
                   final top = data.drivers.take(6).toList();
                   final latestIndex = completed > 0 ? completed - 1 : 0;
@@ -161,7 +164,7 @@ class FullStandingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        bottomNavigationBar: const AppBottomNav(active: 2, nested: true),
+        bottomNavigationBar: const AppBottomNav(active: ShellTab.standings, nested: true),
         body: SafeArea(
           child: Column(
             children: [
@@ -200,7 +203,7 @@ class ConstructorStandingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        bottomNavigationBar: const AppBottomNav(active: 2, nested: true),
+        bottomNavigationBar: const AppBottomNav(active: ShellTab.standings, nested: true),
         body: SafeArea(
           child: Column(
             children: [

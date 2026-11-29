@@ -49,7 +49,7 @@ ThemeData buildTheme() => ThemeData(
   ),
   textSelectionTheme: const TextSelectionThemeData(cursorColor: AppColors.red),
   dividerColor: AppColors.border,
-  splashColor: AppColors.red.withOpacity(.08),
+  splashColor: AppColors.red.withValues(alpha: .08),
   highlightColor: Colors.transparent,
   inputDecorationTheme: InputDecorationTheme(
     filled: true,

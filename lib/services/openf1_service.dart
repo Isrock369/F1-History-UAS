@@ -203,6 +203,50 @@ class OpenF1Service {
     out.sort((a, b) => a.positionCurrent.compareTo(b.positionCurrent));
     return out;
   }
+
+  // ---------------------------------------------------------------------------
+  // UAS: endpoint tambahan
+  // ---------------------------------------------------------------------------
+
+  /// Seluruh sesi dalam satu musim (dipakai halaman Jadwal & Pengingat).
+  Future<List<Session>> seasonSessions(int year) async {
+    final raw = await _get('sessions', {'year': '$year'});
+    final out = raw
+        .map((e) => Session.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+    out.sort((a, b) => a.dateStart.compareTo(b.dateStart));
+    return out;
+  }
+
+  /// Data cuaca per menit untuk satu sesi.
+  Future<List<WeatherSample>> weather(int sessionKey) async {
+    final raw = await _get('weather', {'session_key': '$sessionKey'});
+    return _weatherFrom(raw);
+  }
+
+  /// Data cuaca seluruh sesi dalam satu Grand Prix (satu permintaan).
+  Future<List<WeatherSample>> meetingWeather(int meetingKey) async {
+    final raw = await _get('weather', {'meeting_key': '$meetingKey'});
+    return _weatherFrom(raw);
+  }
+
+  List<WeatherSample> _weatherFrom(List<dynamic> raw) {
+    final out = raw
+        .map((e) => WeatherSample.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+    out.sort((a, b) => a.date.compareTo(b.date));
+    return out;
+  }
+
+  /// Pesan Race Control (bendera, safety car, investigasi, penalti).
+  Future<List<RaceControlMessage>> raceControl(int sessionKey) async {
+    final raw = await _get('race_control', {'session_key': '$sessionKey'});
+    final out = raw
+        .map((e) => RaceControlMessage.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+    out.sort((a, b) => a.date.compareTo(b.date));
+    return out;
+  }
 }
 
 final openF1 = OpenF1Service();

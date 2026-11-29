@@ -65,4 +65,61 @@ void main() {
     expect(standing.pointsStart, 87.5);
     expect(standing.racePoints, 12.5);
   });
+
+  test('parseGmtOffset dan serialisasi Meeting/Session mempertahankan zona sirkuit', () {
+    expect(parseGmtOffset('04:00:00'), const Duration(hours: 4));
+    expect(parseGmtOffset('-05:00:00'), const Duration(hours: -5));
+    expect(parseGmtOffset('-03:30:00'), const Duration(hours: -3, minutes: -30));
+    expect(parseGmtOffset(null), Duration.zero);
+
+    final m = Meeting.fromJson({
+      'meeting_key': 1301,
+      'circuit_key': 70,
+      'year': 2026,
+      'meeting_name': 'Abu Dhabi Grand Prix',
+      'gmt_offset': '04:00:00',
+      'date_start': '2026-12-04T09:30:00Z',
+      'date_end': '2026-12-06T15:00:00Z',
+    });
+    final roundTrip = Meeting.fromJson(m.toJson());
+    expect(roundTrip.circuitKey, 70);
+    expect(roundTrip.gmtOffset, const Duration(hours: 4));
+  });
+
+  test('WeatherSample dan RaceControlMessage memetakan JSON dan kelompok pesan', () {
+    final sample = WeatherSample.fromJson({
+      'date': '2026-11-29T15:06:36Z',
+      'session_key': 11428,
+      'air_temperature': 25.3,
+      'track_temperature': 38.6,
+      'humidity': 56.5,
+      'pressure': 1016.5,
+      'wind_speed': 3.2,
+      'wind_direction': 140,
+      'rainfall': 1,
+    });
+    expect(sample.rainfall, isTrue);
+    expect(sample.trackTemperature, 38.6);
+
+    final sc = RaceControlMessage.fromJson({
+      'date': '2026-11-29T16:10:00Z',
+      'category': 'SafetyCar',
+      'message': 'SAFETY CAR DEPLOYED',
+      'lap_number': 18,
+    });
+    final pen = RaceControlMessage.fromJson({
+      'date': '2026-11-29T16:15:00Z',
+      'category': 'Other',
+      'message': '5 SECOND TIME PENALTY FOR CAR 1',
+    });
+    final flag = RaceControlMessage.fromJson({
+      'date': '2026-11-29T16:00:00Z',
+      'category': 'Flag',
+      'flag': 'GREEN',
+      'message': 'GREEN LIGHT',
+    });
+    expect(sc.group, 'safety_car');
+    expect(pen.group, 'penalty');
+    expect(flag.group, 'flag');
+  });
 }

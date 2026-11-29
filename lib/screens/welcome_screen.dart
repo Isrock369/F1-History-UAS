@@ -72,7 +72,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                         duration: const Duration(milliseconds: 150),
                         decoration: f1Card(
                           radius: 14,
-                          color: active ? AppColors.red.withOpacity(.12) : AppColors.surface,
+                          color: active ? AppColors.red.withValues(alpha: .12) : AppColors.surface,
                         ).copyWith(
                           border: Border.all(
                             color: active ? AppColors.red : AppColors.border,

@@ -124,4 +124,80 @@ void main() {
     await expectLater(
         service.meetings(2025), errorContaining('belum tersedia'));
   });
+
+  test('seasonSessions, meetingWeather, dan raceControl memanggil endpoint UAS',
+      () async {
+    final paths = <String>[];
+    final service = serviceWith((request) async {
+      paths.add('${request.url.path}?${request.url.query}');
+      if (request.url.path == '/v1/sessions') {
+        return http.Response(
+          jsonEncode([
+            {
+              'session_key': 2,
+              'session_name': 'Race',
+              'date_start': '2026-12-06T13:00:00Z',
+            },
+            {
+              'session_key': 1,
+              'session_name': 'Practice 1',
+              'date_start': '2026-12-04T09:30:00Z',
+            },
+          ]),
+          200,
+        );
+      }
+      if (request.url.path == '/v1/weather') {
+        return http.Response(
+          jsonEncode([
+            {
+              'date': '2026-11-29T15:10:00Z',
+              'session_key': 11428,
+              'air_temperature': 26.0,
+              'track_temperature': 34.0,
+              'rainfall': 0,
+            },
+            {
+              'date': '2026-11-29T15:05:00Z',
+              'session_key': 11428,
+              'air_temperature': 25.0,
+              'track_temperature': 33.0,
+              'rainfall': 1,
+            },
+          ]),
+          200,
+        );
+      }
+      return http.Response(
+        jsonEncode([
+          {
+            'date': '2026-11-29T16:10:00Z',
+            'category': 'Flag',
+            'flag': 'RED',
+            'message': 'RED FLAG',
+          },
+          {
+            'date': '2026-11-29T16:00:00Z',
+            'category': 'Flag',
+            'flag': 'GREEN',
+            'message': 'GREEN LIGHT',
+          },
+        ]),
+        200,
+      );
+    });
+
+    final sessions = await service.seasonSessions(2026);
+    final weather = await service.meetingWeather(1301);
+    final rc = await service.raceControl(11428);
+
+    expect(sessions.map((s) => s.sessionKey), [1, 2]);
+    expect(weather.first.rainfall, isTrue);
+    expect(rc.first.flag, 'GREEN');
+    expect(paths, [
+      '/v1/sessions?year=2026',
+      '/v1/weather?meeting_key=1301',
+      '/v1/race_control?session_key=11428',
+    ]);
+  });
 }

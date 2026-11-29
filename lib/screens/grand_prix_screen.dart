@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/app_settings.dart';
 import '../core/navigation.dart';
 import '../core/theme.dart';
 import '../models/openf1_models.dart';
@@ -22,12 +23,18 @@ class _GrandPrixScreenState extends State<GrandPrixScreen> {
     _year = SeasonNav.year.value;
     _future = openF1.meetings(_year);
     SeasonNav.year.addListener(_onGlobalYearChanged);
+    AppSettings.timeZoneMode.addListener(_onTimeZoneChanged);
   }
 
   @override
   void dispose() {
     SeasonNav.year.removeListener(_onGlobalYearChanged);
+    AppSettings.timeZoneMode.removeListener(_onTimeZoneChanged);
     super.dispose();
+  }
+
+  void _onTimeZoneChanged() {
+    if (mounted) setState(() {});
   }
 
   void _onGlobalYearChanged() {

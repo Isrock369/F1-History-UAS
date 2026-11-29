@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../core/app_settings.dart';
 import '../core/theme.dart';
 import '../core/formatters.dart';
 import '../core/navigation.dart';
 import '../models/openf1_models.dart';
 import '../services/openf1_service.dart';
+import '../services/reminder_service.dart';
 import '../widgets/f1_widgets.dart';
 import 'grand_prix_detail_screen.dart';
 import 'session_result_screen.dart';
@@ -47,6 +49,8 @@ class _HomeScreenState extends State<HomeScreen> {
     _year = SeasonNav.year.value;
     future = load();
     SeasonNav.year.addListener(_onSeasonChanged);
+    AppSettings.timeZoneMode.addListener(_onPreferenceChanged);
+    reminders.entries.addListener(_onPreferenceChanged);
     SharedPreferences.getInstance().then((p) {
       if (mounted) setState(() => name = p.getString('name') ?? 'Fans F1');
     });
@@ -55,8 +59,14 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     SeasonNav.year.removeListener(_onSeasonChanged);
+    AppSettings.timeZoneMode.removeListener(_onPreferenceChanged);
+    reminders.entries.removeListener(_onPreferenceChanged);
     _heroController.dispose();
     super.dispose();
+  }
+
+  void _onPreferenceChanged() {
+    if (mounted) setState(() {});
   }
 
   void _onSeasonChanged() {
@@ -94,8 +104,14 @@ class _HomeScreenState extends State<HomeScreen> {
         .where((s) => s.type.toLowerCase() == 'race' || s.name.toLowerCase() == 'race')
         .toList();
     final resultRace = races.isNotEmpty ? races.last : resultMeetingSessions.last;
-    final resultRows = await openF1.sessionResults(resultRace.sessionKey);
-    final resultDrivers = await openF1.drivers(resultRace.sessionKey);
+    List<SessionResult> resultRows = const [];
+    Map<int, Driver> resultDrivers = const {};
+    if (resultRace.isFinished(now)) {
+      try {
+        resultRows = await openF1.sessionResults(resultRace.sessionKey);
+        resultDrivers = await openF1.drivers(resultRace.sessionKey);
+      } catch (_) {}
+    }
 
     return HomeData(
       meetings,
@@ -209,7 +225,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Tooltip(
                         message: 'Profil',
                         child: InkWell(
-                          onTap: () => ShellNav.index.value = 3,
+                          onTap: () => ShellNav.index.value = ShellTab.profile,
                           borderRadius: BorderRadius.circular(16),
                           child: Container(
                             width: 48,
@@ -231,6 +247,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   year: _year,
                   completed: completed,
                   total: data.meetings.length,
+                ),
+                const SizedBox(height: 10),
+                _ScheduleQuickCard(
+                  reminderCount: reminders.entries.value.length,
+                  zone: zoneLabel(),
+                  onTap: () => ShellNav.index.value = ShellTab.schedule,
                 ),
                 const SizedBox(height: 20),
                 Row(
@@ -457,22 +479,84 @@ class _HomeScreenState extends State<HomeScreen> {
                   style: AppText.caption(),
                 ),
                 const SizedBox(height: 10),
-                ...podium.map(
-                  (result) => Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: ClassificationRow(
-                      position: result.position,
-                      driver: data.resultDrivers[result.driverNumber],
-                      rightTop: result.position == 1
-                          ? 'Pemenang'
-                          : gapText(result.gapToLeader),
+                if (podium.isEmpty)
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: f1Card(),
+                    child: Text(
+                      'Hasil podium belum tersedia untuk musim $_year.',
+                      style: AppText.caption(),
+                    ),
+                  )
+                else
+                  ...podium.map(
+                    (result) => Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: ClassificationRow(
+                        position: result.position,
+                        driver: data.resultDrivers[result.driverNumber],
+                        rightTop: result.position == 1
+                            ? 'Pemenang'
+                            : gapText(result.gapToLeader),
+                      ),
                     ),
                   ),
-                ),
                 const SizedBox(height: 4),
               ],
             );
           },
+        ),
+      );
+}
+
+class _ScheduleQuickCard extends StatelessWidget {
+  final int reminderCount;
+  final String zone;
+  final VoidCallback onTap;
+  const _ScheduleQuickCard({
+    required this.reminderCount,
+    required this.zone,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          decoration: f1Card(radius: 12),
+          child: Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: AppColors.red.withValues(alpha: .12),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Icon(Icons.notifications_active_outlined,
+                    size: 18, color: AppColors.red),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Jadwal, Pengingat & Cuaca', style: AppText.label()),
+                    const SizedBox(height: 2),
+                    Text(
+                      reminderCount > 0
+                          ? '$reminderCount pengingat aktif · Zona $zone'
+                          : 'Hitung mundur sesi & cuaca sirkuit · $zone',
+                      style: AppText.caption(),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: AppColors.muted, size: 20),
+            ],
+          ),
         ),
       );
 }
@@ -501,7 +585,7 @@ class _WeekendSummaryRow extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: AppColors.red.withOpacity(.10),
+                  color: AppColors.red.withValues(alpha: .10),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(icon, color: AppColors.red, size: 20),

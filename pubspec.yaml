@@ -1,7 +1,7 @@
 name: f1_history
-version: 13.0.0+13
+version: 14.0.0+14
 publish_to: "none"
-description: F1 HISTORY - Figma UI powered by the OpenF1 historical API.
+description: F1 HISTORY - aplikasi Formula 1 (UAS) dengan jadwal, pengingat, dan cuaca sirkuit.
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -13,6 +13,10 @@ dependencies:
   shared_preferences: ^2.3.2
   google_fonts: ^6.2.1
   video_player: ^2.9.2
+  flutter_local_notifications: ^23.0.4
+  timezone: ^0.11.2
+  flutter_timezone: ^5.1.1
+  geolocator: ^14.1.2
 
 dev_dependencies:
   flutter_test:

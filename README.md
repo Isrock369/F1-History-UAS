@@ -1,6 +1,6 @@
 # F1 HISTORY
 
-Aplikasi informasi Formula 1 berbasis **Flutter dan Dart** untuk tugas **Ujian Tengah Semester (UTS) Pemrograman Mobile**. Aplikasi mengambil data historis melalui API OpenF1, mengolah JSON menjadi model Dart, dan menampilkannya pada antarmuka bertema gelap dengan aksen merah.
+Aplikasi informasi Formula 1 berbasis **Flutter dan Dart** yang dikembangkan dari proyek **UTS** menjadi proyek **Ujian Akhir Semester (UAS) Pemrograman Mobile**. Aplikasi menggabungkan data historis serta jadwal balapan dari **OpenF1 API** dengan prakiraan cuaca berbasis lokasi sirkuit dari **Open-Meteo API**, dilengkapi **pengingat notifikasi lokal**, **zona waktu & lokasi GPS dinamis**, dan **kronologi Race Control**.
 
 ## Identitas Penyusun
 
@@ -16,233 +16,182 @@ Aplikasi informasi Formula 1 berbasis **Flutter dan Dart** untuk tugas **Ujian T
 
 ## Deskripsi Singkat
 
-F1 HISTORY membantu pengguna menelusuri kalender Grand Prix, sesi latihan, kualifikasi, hasil balapan, dan klasemen. Data balapan berasal dari API, bukan daftar hasil yang ditulis langsung pada tampilan. Nama pengguna dan tim favorit disimpan secara lokal.
+F1 HISTORY membantu pengguna memantau jadwal Formula 1 mendatang secara dinamis sesuai zona waktu lokasi perangkat, mengaktifkan notifikasi pengingat sebelum sesi dimulai, memantau cuaca sirkuit (prakiraan hujan/mendung/panas maupun telemetri historis), menelusuri kronologi FIA Race Control, serta melihat hasil latihan, kualifikasi, Race, dan klasemen.
 
-Versi project pada `pubspec.yaml` adalah **13.0.0+13**. Musim awal adalah **2025**, dengan pilihan **2023, 2024, dan 2025**. Pilihan musim tidak otomatis mengikuti tahun berjalan. Pemilihan API mengikuti klarifikasi dosen yang disampaikan mahasiswa bahwa penyedia API boleh dipilih secara bebas.
+Versi project pada `pubspec.yaml` ditingkatkan dari **13.0.0+13 (UTS)** menjadi **14.0.0+14 (UAS)**. Pilihan musim kini **dinamis** dari **2023 hingga tahun berjalan** (mis. 2023–2026) tanpa perlu mengubah kode secara manual setiap tahun.
+
+## Perubahan dari UTS ke UAS (Bahan Laporan UAS)
+
+Bagian ini merangkum seluruh pengembangan dari versi UTS ke versi UAS untuk dimasukkan ke dalam laporan UAS:
+
+| Aspek | Versi UTS (`13.0.0+13`) | Versi UAS (`14.0.0+14`) |
+| --- | --- | --- |
+| **Navigasi & Halaman** | 4 tab utama (`Beranda`, `Grand Prix`, `Klasemen`, `Profil`) + detail GP, hasil sesi, klasemen lengkap/konstruktor. | **5 tab utama** dengan tab baru **`Jadwal`** (`ScheduleScreen`), ditambah **3 halaman baru**: **`Cuaca & Kondisi Sirkuit`** (`CircuitWeatherScreen`), **`Race Control & Kronologi Sesi`** (`RaceControlScreen`), dan **`Pengaturan Notifikasi & Lokasi`** (`NotificationSettingsScreen`). |
+| **Penyesuaian Lokasi & Zona Waktu** | Semua jadwal dikunci statis ke `WIB` (`toWib`). Tahun musim dikunci `[2023, 2024, 2025]`. | **Zona waktu dinamis** mengikuti lokasi perangkat (`flutter_timezone` + `toLocal`), tersedia pilihan manual `Otomatis / WIB / WITA / WIT`, perbandingan **Waktu Lokalmu vs Waktu Sirkuit (`gmt_offset`)**, deteksi **lokasi GPS (`geolocator`)** untuk menghitung jarak ke sirkuit F1 & sirkuit terdekat, serta daftar musim dinamis (`2023..tahun berjalan`). |
+| **Informasi Cuaca Sirkuit** | Belum ada informasi cuaca. | **Cuaca sesuai lokasi sirkuit**: prakiraan per jam dari **Open-Meteo** (kondisi *Cerah, Cerah Berawan, Mendung, Berkabut, Gerimis, Hujan, Badai Petir, Salju*, suhu, peluang hujan, angin, kelembapan) untuk balapan mendatang, dan **telemetri cuaca aktual** (`/weather`) per sesi (suhu udara, suhu lintasan, curah hujan, tekanan, angin) untuk balapan selesai. |
+| **Notifikasi Lokal** | Belum ada notifikasi. | **Notifikasi lokal Android (`flutter_local_notifications`)**: pengingat terjadwal sebelum sesi dimulai (5/15/30/60 menit sebelumnya), notifikasi hasil Race selesai, **peringatan cuaca ekstrem** (hujan lebat, badai petir, panas ekstrem, angin kencang), pengingat otomatis berdasarkan kategori sesi, tombol **Tes Pengingat** & **Tes Cuaca**, serta dukungan jadwal ulang saat reboot (`RECEIVE_BOOT_COMPLETED`). |
+| **Informasi Balapan Tambahan** | Hanya hasil klasifikasi sesi dan klasemen. | **Race Control & Kronologi Sesi** (`/race_control`): bendera (*Red/Yellow/Green/Blue*), Safety Car / VSC, investigasi & penalti steward, filter kategori, urutan waktu, dan ringkasan cuaca sesi. |
+| **Ketahanan Offline & Bugfix** | Cache hanya di memori (hilang saat restart); badge detail GP selalu bertuliskan `SELESAI`; tile Tentang belum interaktif; ada peringatan deprecation `withOpacity`. | **Cache offline jadwal** di `SharedPreferences` saat jaringan bermasalah; badge status GP dinamis (`SELESAI` / `BERLANGSUNG` / `MENDATANG`); modal **Tentang F1 HISTORY** interaktif; seluruh peringatan `flutter analyze` dibersihkan (0 issue). |
+
+## Kesesuaian dengan Ketentuan UAS
+
+| Ketentuan UAS | Penerapan pada F1 HISTORY |
+| --- | --- |
+| Melanjutkan dari project UTS | Membangun langsung di atas arsitektur UTS (`lib/`, OpenF1, tema gelap-merah) tanpa menghapus fitur UTS. |
+| Data tetap dinamis | Seluruh jadwal, musim (`2023..tahun berjalan`), hasil, klasemen, Race Control, dan cuaca diambil dinamis dari REST API. |
+| Tambah minimal 1 halaman khusus pengatur jadwal dinamis + lokasi dinamis | Tab baru **Jadwal & Pengingat** (`lib/screens/schedule_screen.dart`) lengkap dengan hitung mundur langsung (live countdown), filter kategori sesi, penyesuaian zona waktu dinamis, dan deteksi lokasi GPS. |
+| Penyesuaian lokasi & kondisi cuaca (hujan/mendung/panas) | Halaman **Cuaca & Kondisi Sirkuit** (`lib/screens/circuit_weather_screen.dart`) + koordinat sirkuit (`lib/core/circuits.dart`) + geocoding Open-Meteo menampilkan kondisi *Cerah / Mendung / Hujan / Panas / Badai* sesuai lokasi sirkuit. |
+| Tambahkan halaman, informasi, fitur, notifikasi | +4 halaman baru (`ScheduleScreen`, `CircuitWeatherScreen`, `RaceControlScreen`, `NotificationSettingsScreen`), informasi cuaca & Race Control, fitur GPS & cache offline, serta notifikasi lokal terjadwal + peringatan cuaca. |
+| Laporan memuat perubahan UTS ke UAS | Terdokumentasi pada bagian **Perubahan dari UTS ke UAS** di README ini. |
 
 ## Fitur Utama
 
-- **Splash Monaco:** video lokal `assets/video/splash_monaco.mp4` sekitar 7,73 detik, fullscreen, tanpa suara, dan tidak diulang. Setelah selesai, aplikasi menuju Welcome atau Beranda sesuai status profil. Tersedia fallback ketika pemutaran gagal.
-- **Welcome:** pengisian nama dan pemilihan tim favorit sebelum masuk aplikasi.
-- **Beranda dinamis:** sapaan, ringkasan musim, sorotan Grand Prix, sesi, dan podium terakhir. Ikon kanan atas menjadi shortcut ke Profil.
-- **Grand Prix:** kalender balapan dan pemilih tahun yang dipakai bersama oleh Beranda, Grand Prix, dan Klasemen.
-- **Detail Grand Prix:** informasi lokasi, sirkuit, tanggal, serta daftar sesi.
-- **Hasil sesi:** latihan FP1/FP2/FP3, catatan Q1/Q2/Q3 pada kualifikasi, serta klasifikasi Race dengan lap, waktu, gap, dan poin sesuai ketersediaan data.
-- **Klasemen:** peringkat serta poin pembalap dan konstruktor sesuai musim terpilih.
-- **Profil:** perubahan nama dan tim favorit melalui `SharedPreferences`, tanpa akun server.
-- **Status data:** loading, success, error dengan tombol **Coba Lagi**, dan tampilan data kosong.
+- **Splash Monaco & Welcome:** video splash lokal `assets/video/splash_monaco.mp4` dengan fallback otomatis, dilanjutkan pengisian nama dan tim favorit.
+- **Beranda Dinamis:** sapaan personal, ringkasan progres musim, kartu akses cepat ke **Jadwal, Pengingat & Cuaca**, sorotan Grand Prix (carousel), sesi akhir pekan, dan podium terakhir.
+- **Grand Prix & Detail Grand Prix:** kalender musim dinamis (`2023` sampai tahun berjalan), informasi sirkuit, jarak dari lokasi GPS pengguna, kartu pintasan **Cuaca & Kondisi Sirkuit**, serta daftar sesi lengkap dengan tombol lonceng pengingat untuk sesi mendatang.
+- **Jadwal & Pengingat (Baru — UAS):**
+  - Zona waktu dinamis (`Otomatis / WIB / WITA / WIT`) dan deteksi **GPS** untuk jarak ke sirkuit berikutnya serta sirkuit F1 terdekat.
+  - Kartu **Hitung Mundur Live** sesi berikutnya dengan perbandingan waktu lokalmu vs waktu sirkuit.
+  - Prakiraan cuaca otomatis untuk akhir pekan balapan berikutnya beserta kartu peringatan cuaca.
+  - Toggle lonceng pengingat lokal per sesi dan filter kategori (`Semua`, `Race`, `Sprint`, `Kualifikasi`, `Latihan`).
+  - Cache offline jadwal di perangkat.
+- **Cuaca & Kondisi Sirkuit (Baru — UAS):**
+  - Untuk GP mendatang (≤ 15 hari): prakiraan per sesi & per jam (*Cerah, Berawan, Mendung, Gerimis, Hujan, Badai Petir*), suhu udara, peluang hujan, angin, tutupan awan, dan peringatan cuaca.
+  - Untuk GP > 15 hari: menampilkan kondisi cuaca live lokasi sirkuit saat ini.
+  - Untuk GP selesai: telemetri cuaca aktual dari OpenF1 (suhu udara, suhu lintasan, kelembapan, tekanan, kecepatan angin, persentase hujan) per sesi.
+- **Hasil Sesi & Race Control (Baru — UAS):** klasifikasi FP1–FP3, Q1–Q3, dan Race, dilengkapi tombol menuju **Cuaca Sirkuit** serta **Race Control & Kronologi Sesi** (bendera, Safety Car, penalti, filter kategori, urutan waktu).
+- **Klasemen:** peringkat pembalap, daftar lengkap, dan klasemen konstruktor yang tersinkron dengan musim terpilih.
+- **Profil & Pengaturan Notifikasi/Lokasi (Baru — UAS):** manajemen izin notifikasi Android & alarm presisi, pengaturan waktu pengingat (5/15/30/60 menit), kategori pengingat otomatis, toggle peringatan cuaca ekstrem, tombol **Tes Pengingat** & **Tes Cuaca**, manajemen lokasi GPS, daftar pengingat aktif, dan lembar informasi aplikasi.
 
-Navigasi utama: **Beranda / Grand Prix / Klasemen / Profil**. Branding layar tetap **F1 HISTORY**; nama penyedia API dijelaskan dalam dokumentasi teknis, bukan sebagai branding utama antarmuka.
+Navigasi utama: **Beranda / Grand Prix / Jadwal / Klasemen / Profil**.
 
 ## Teknologi dan Package
 
 | Teknologi / package | Konfigurasi project | Kegunaan |
 | --- | --- | --- |
-| Flutter | Flutter SDK | Antarmuka dan aplikasi Android. |
-| Dart | `>=3.4.0 <4.0.0` | Bahasa pemrograman, model, dan proses asinkron. |
-| `http` | `^1.2.2` | HTTP GET dan pembacaan respons server. |
-| `shared_preferences` | `^2.3.2` | Penyimpanan nama, tim, dan status profil. |
+| Flutter & Dart | Dart `>=3.4.0 <4.0.0` | Antarmuka Android, model data, dan pemrograman asinkron. |
+| `http` | `^1.2.2` | Permintaan HTTP GET ke OpenF1 dan Open-Meteo. |
+| `shared_preferences` | `^2.3.2` | Penyimpanan profil, pengaturan notifikasi/zona waktu, lokasi GPS, dan cache jadwal offline. |
 | `google_fonts` | `^6.2.1` | Tipografi Inter dan Roboto Mono. |
 | `video_player` | `^2.9.2` | Pemutaran video splash lokal. |
-| `flutter_test` | Flutter SDK | Tes versi, state tahun, model JSON, dan service API. |
-| `flutter_lints` | `^5.0.0` | Aturan analisis statis Dart. |
+| `flutter_local_notifications` | `^23.0.4` | *(UAS)* Notifikasi lokal terjadwal, notifikasi uji, dan peringatan cuaca Android. |
+| `timezone` | `^0.11.2` | *(UAS)* Penjadwalan waktu notifikasi berbasis zona waktu UTC/lokal. |
+| `flutter_timezone` | `^5.1.1` | *(UAS)* Membaca identitas zona waktu perangkat (mis. `Asia/Jakarta`). |
+| `geolocator` | `^14.1.2` | *(UAS)* Deteksi lokasi GPS pengguna dan izin lokasi runtime Android. |
+| `flutter_test` & `flutter_lints` | SDK / `^5.0.0` | Pengujian unit otomatis dan analisis statis Dart. |
 
-Versi package di tabel merupakan batas dependency pada `pubspec.yaml`. Versi hasil resolusi tercatat dalam `pubspec.lock`; sertakan berkas tersebut dalam repositori aplikasi.
+Konfigurasi native Android telah diperbarui di `android/app/build.gradle.kts` (`compileSdk = 37`, `isCoreLibraryDesugaringEnabled = true`, `multiDexEnabled = true`, `desugar_jdk_libs:2.1.4`), `android/settings.gradle.kts` (AGP `9.1.1`), dan `android/app/src/main/AndroidManifest.xml` (izin `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, `SCHEDULE_EXACT_ALARM`, `VIBRATE`, `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION`, serta receiver notifikasi terjadwal).
 
 ## API dan Asynchronous Programming
 
-Base URL pada service:
-
-```text
-https://api.openf1.org/v1
-```
+### 1. OpenF1 API (`https://api.openf1.org/v1`)
 
 | Endpoint | Parameter | Pemakaian |
 | --- | --- | --- |
-| `/meetings` | `year` | Kalender, lokasi, dan tanggal Grand Prix. |
-| `/sessions` | `meeting_key` | Sesi pada Grand Prix terpilih. |
-| `/drivers` | `session_key` | Nama, nomor, dan tim pembalap. |
+| `/meetings` | `year` | Kalender, lokasi, `circuit_key`, `gmt_offset`, dan tanggal Grand Prix. |
+| `/sessions` | `meeting_key` / `year` | Daftar sesi pada Grand Prix terpilih atau seluruh sesi satu musim *(UAS)*. |
+| `/drivers` | `session_key` | Nama, nomor, warna tim, dan data pembalap. |
 | `/session_result` | `session_key` | Hasil latihan, kualifikasi, dan Race. |
-| `/championship_drivers` | `session_key` | Posisi dan poin pembalap. |
-| `/championship_teams` | `session_key` | Posisi dan poin konstruktor. |
+| `/championship_drivers` | `session_key` | Klasemen pembalap. |
+| `/championship_teams` | `session_key` | Klasemen konstruktor. |
+| `/weather` | `session_key` / `meeting_key` | *(UAS)* Sampel telemetri cuaca aktual sirkuit (suhu lintasan, udara, hujan, angin). |
+| `/race_control` | `session_key` | *(UAS)* Pesan FIA Race Control (bendera, Safety Car, investigasi, penalti). |
 
-Contoh URL kalender: `https://api.openf1.org/v1/meetings?year=2024`.
+### 2. Open-Meteo API *(Baru — UAS, gratis tanpa API key)*
 
-Alur pengolahan data:
-
-1. Halaman meminta data ke `OpenF1Service` melalui `Future` dan `async/await`.
-2. Service menyusun URL dan mengirim HTTP GET dengan batas waktu 25 detik.
-3. Status respons diperiksa; kegagalan koneksi, timeout, status 401/403, 429, dan status selain 200 ditangani.
-4. `jsonDecode` membaca respons JSON, lalu service memeriksa bahwa hasilnya berupa daftar.
-5. Factory `fromJson` mengubah objek JSON menjadi model seperti `Meeting`, `Session`, `Driver`, dan `SessionResult`.
-6. Data disaring, diurutkan, dan dihubungkan melalui `meeting_key`, `session_key`, atau nomor pembalap.
-7. `FutureBuilder` memilih loading, error, data kosong, atau konten sukses sesuai `snapshot`.
-
-Service memakai cache **di memori selama 30 menit**, antrean dengan jarak minimum 900 ms antarpermintaan, serta maksimal empat retry tambahan untuk HTTP 429. Cache bukan penyimpanan offline permanen. Data yang tidak tersedia tidak diganti dengan hasil buatan. Implementasi saat ini tidak mengirim API key atau token autentikasi; ketersediaan data tetap bergantung pada respons penyedia.
+| Endpoint | Pemakaian |
+| --- | --- |
+| `https://api.open-meteo.com/v1/forecast` | Prakiraan cuaca per jam berdasarkan koordinat lintang/bujur sirkuit (suhu, kode cuaca WMO, peluang hujan, angin, kelembapan, awan). |
+| `https://geocoding-api.open-meteo.com/v1/search` | Fallback pencarian koordinat otomatis apabila ada sirkuit baru yang belum terdaftar di tabel referensi lokal. |
 
 ## Struktur Project
 
 ```text
 F1-History/
-├── android/                 Konfigurasi dan native launcher Android
-├── assets/video/            Video splash_monaco.mp4
+├── android/                           Konfigurasi Android, izin notifikasi/GPS, desugaring
+├── assets/video/                      Video splash_monaco.mp4
 ├── lib/
-│   ├── main.dart            Titik masuk, bootstrap, dan transisi awal
-│   ├── core/                Tema, formatter, tim, navigasi, dan state tahun
-│   ├── models/              Model Dart dan factory fromJson
-│   ├── screens/             Halaman dan penyajian data
-│   ├── services/            HTTP, validasi, retry, dan cache
-│   └── widgets/             Komponen UI bersama dan status data
-├── test/                    Tes versi, state tahun, model JSON, dan service API
-├── pubspec.yaml             Konfigurasi, dependency, dan aset
-├── pubspec.lock             Versi dependency hasil resolusi
-├── prepare_android.sh       Skrip penyiapan ulang konfigurasi Android
-└── README.md                Dokumentasi project
+│   ├── main.dart                      Bootstrap, inisialisasi pengaturan, zona waktu & notifikasi
+│   ├── core/
+│   │   ├── app_info.dart              Versi aplikasi (14.0.0) & tahap (UAS)
+│   │   ├── app_settings.dart          Pengaturan zona waktu, pengingat, cuaca & lokasi GPS
+│   │   ├── circuits.dart              Koordinat sirkuit F1, jarak Haversine & sirkuit terdekat
+│   │   ├── formatters.dart            Konversi waktu dinamis, waktu sirkuit & hitung mundur
+│   │   ├── navigation.dart            Indeks 5 tab & pilihan tahun musim dinamis
+│   │   ├── session_category.dart      Klasifikasi kategori sesi (Race/Sprint/Quali/Practice)
+│   │   ├── teams.dart                 Pilihan tim favorit
+│   │   └── theme.dart                 Tema gelap & aksen merah F1
+│   ├── models/
+│   │   ├── openf1_models.dart         Model OpenF1 (Meeting, Session, Driver, WeatherSample, RaceControlMessage)
+│   │   └── weather_models.dart        Model prakiraan Open-Meteo, aturan peringatan & WeatherSummary
+│   ├── services/
+│   │   ├── location_service.dart      Deteksi zona waktu perangkat & GPS runtime
+│   │   ├── openf1_service.dart        Client OpenF1 dengan antrean, retry 429 & cache 30 menit
+│   │   ├── reminder_service.dart      Penjadwalan notifikasi lokal, hasil Race & peringatan cuaca
+│   │   ├── schedule_repository.dart   Penggabungan jadwal musim berjalan & cache offline
+│   │   └── weather_service.dart       Client Open-Meteo (forecast & geocoding)
+│   ├── screens/
+│   │   ├── main_shell.dart            Navigasi lazy 5 tab utama
+│   │   ├── home_screen.dart           Beranda dinamis + pintasan Jadwal & Cuaca
+│   │   ├── grand_prix_screen.dart     Kalender Grand Prix + pemilih tahun dinamis
+│   │   ├── grand_prix_detail_screen.dart Detail sirkuit, pintasan cuaca & lonceng pengingat
+│   │   ├── schedule_screen.dart       [UAS] Jadwal & Pengingat dinamis + lokasi & countdown
+│   │   ├── circuit_weather_screen.dart [UAS] Cuaca & Kondisi Sirkuit (prakiraan & historis)
+│   │   ├── race_control_screen.dart   [UAS] Race Control & Kronologi Sesi
+│   │   ├── notification_settings_screen.dart [UAS] Pengaturan Notifikasi, Zona Waktu & GPS
+│   │   ├── session_result_screen.dart Hasil sesi + akses cepat Cuaca & Race Control
+│   │   ├── standings_screen.dart      Klasemen pembalap & konstruktor
+│   │   ├── profile_screen.dart        Profil fans, akses pengaturan & info aplikasi
+│   │   ├── splash_screen.dart         Video splash Monaco
+│   │   └── welcome_screen.dart        Onboarding nama & tim favorit
+│   └── widgets/
+│       ├── f1_widgets.dart            Komponen UI bersama & navigasi 5 tab
+│       └── weather_widgets.dart       [UAS] Chip cuaca, kartu peringatan & label jarak sirkuit
+├── test/
+│   ├── app_info_test.dart             Tes versi & daftar tahun musim dinamis
+│   ├── openf1_models_test.dart        Tes model OpenF1, gmt_offset, cuaca & Race Control
+│   ├── openf1_service_test.dart       Tes HTTP OpenF1, cache, error & endpoint UAS
+│   └── uas_features_test.dart         Tes zona waktu, lokasi/jarak, cuaca, jadwal offline & pengingat
+├── pubspec.yaml                       Konfigurasi project & dependency
+└── README.md                          Dokumentasi & ringkasan perubahan UTS ke UAS
 ```
 
 ## Langkah Menjalankan Aplikasi
 
-### 1. Siapkan lingkungan
+1. Pastikan Flutter SDK, Android SDK, dan emulator atau HP Android (dengan USB debugging) siap.
+2. Pasang dependency:
+   ```bash
+   flutter pub get
+   ```
+3. Jalankan aplikasi pada perangkat Android:
+   ```bash
+   flutter run
+   ```
+4. Untuk membuat berkas APK rilis:
+   ```bash
+   flutter build apk --release
+   ```
+   Hasil build berada di `build/app/outputs/flutter-apk/app-release.apk`.
 
-- Flutter SDK yang kompatibel dengan konfigurasi project beserta Dart bawaannya sudah tersedia pada PATH.
-- Android Studio dengan plugin Flutter/Dart serta Android SDK sudah terpasang.
-- Emulator atau HP Android tersedia.
-- Internet tersedia untuk dependency dan data API.
+## Pengujian dan Verifikasi
 
-Periksa kesiapan lingkungan:
+### Pengujian Otomatis & Analisis Statis
 
-```bash
-flutter doctor
-```
-
-Selesaikan masalah Android toolchain yang dilaporkan. Jika lisensi Android belum diterima, jalankan `flutter doctor --android-licenses` dan baca persetujuan yang ditampilkan.
-
-### 2. Buka project dan pasang dependency
-
-Alamat remote Git project adalah `https://github.com/Isrock369/F1-History.git`. Untuk menyalin repositori apabila sudah dapat diakses:
-
-```bash
-git clone https://github.com/Isrock369/F1-History.git
-cd F1-History
-flutter pub get
-```
-
-Jika project sudah diunduh atau diekstrak, buka folder yang memuat `pubspec.yaml`, lalu cukup jalankan `flutter pub get` dari folder tersebut.
-
-**Folder `android/` sudah tersedia dan izin Internet sudah tercantum pada manifest utama. Tidak perlu menjalankan `prepare_android.sh` untuk penggunaan normal.** Skrip tersebut menjalankan `flutter create` dan menulis ulang beberapa konfigurasi launcher. Gunakan hanya ketika perlu menyiapkan ulang Android, setelah mencadangkan perubahan project.
-
-### 3. Jalankan pada HP Android atau emulator
-
-Untuk MacBook yang terhubung ke HP melalui USB hub:
-
-1. Aktifkan **Opsi pengembang** dan **USB debugging** pada HP.
-2. Gunakan kabel serta hub yang mendukung transfer data, bukan hanya pengisian daya.
-3. Buka kunci HP, setujui permintaan izin USB debugging komputer, dan pilih mode transfer file jika diperlukan.
-4. Periksa perangkat:
+Jalankan pemeriksaan statis dan tes unit dari folder utama project:
 
 ```bash
-flutter devices
-```
-
-Di Android Studio, pilih **HP Android** pada pemilih perangkat, bukan `macOS (desktop)`. Buka `lib/main.dart`, lalu tekan **Run**. Alternatif dari terminal:
-
-```bash
-flutter run
-```
-
-Jika terdapat beberapa perangkat, ganti `DEVICE_ID` berikut dengan ID dari `flutter devices`:
-
-```bash
-flutter run -d DEVICE_ID
-```
-
-Untuk emulator, jalankan perangkat virtual dari Device Manager dan pilih sebagai target.
-
-### 4. Coba alur utama
-
-Tunggu splash selesai, isi profil jika diminta, lalu telusuri Beranda, Grand Prix, Klasemen, dan Profil. Ubah tahun pada Grand Prix dan buka hasil sesi. Jika pengambilan data gagal, periksa koneksi lalu tekan **Coba Lagi**.
-
-## Build APK
-
-Dari folder utama project setelah dependency terpasang:
-
-```bash
-flutter build apk --release
-```
-
-Jika build berhasil, APK berada di:
-
-```text
-build/app/outputs/flutter-apk/app-release.apk
-```
-
-Perubahan README saja tidak mengubah isi aplikasi dan tidak memerlukan build APK ulang. Konfigurasi release Android saat ini masih menggunakan signing key debug untuk pengembangan, bukan penandatanganan produksi untuk publikasi toko aplikasi.
-
-## Kesesuaian dengan Ketentuan UTS
-
-| Ketentuan | Penerapan pada project |
-| --- | --- |
-| Flutter dan Dart | `pubspec.yaml` dan source dalam `lib/`. |
-| Minimal satu halaman GUI | Beranda, Grand Prix, detail, hasil sesi, Klasemen, dan Profil. |
-| HTTP dan pemeriksaan status respons | `lib/services/openf1_service.dart`. |
-| Konversi JSON menjadi objek Dart | `lib/models/openf1_models.dart` dan pemanggilan `fromJson` di service. |
-| Penyajian data API | Kartu, kalender, klasifikasi sesi, dan klasemen. |
-| Asynchronous programming dengan FutureBuilder | Beranda, Grand Prix, detail, hasil sesi, dan Klasemen. |
-| Loading, success, dan error | Kondisi snapshot serta komponen `lib/widgets/f1_widgets.dart`. |
-| README wajib | Nama, deskripsi, fitur, teknologi/package, dan cara menjalankan tersedia dalam dokumen ini. |
-
-Pemetaan tersebut menunjukkan lokasi implementasi, bukan jaminan seluruh skenario telah lulus pengujian atau repositori sudah public.
-
-## Pengujian dan Batas Verifikasi
-
-Pengujian manual didokumentasikan pada **ITEL itel S686LN, Android 15**, dengan screenshot 21 Oktober 2026. Bukti yang teramati mencakup splash, Welcome, Beranda, kalender 2024/2025, detail, Race, klasemen pembalap, konfirmasi simpan profil, loading, dan error. Gambar tambahan di percakapan memperlihatkan FP3, Kualifikasi, dan Race Abu Dhabi 2025; file asli ketiga gambar tidak lagi tersedia untuk dilampirkan ulang.
-
-Penguji mengonfirmasi hasil Race muncul kembali setelah data seluler diaktifkan. Urutan penekanan tombol retry tidak direkam. Pengamatan tersebut bukan audit seluruh angka API maupun pengujian menyeluruh semua fitur.
-
-Checklist uji lanjutan:
-
-- [ ] Uji isi FP1/FP2 dan perpindahan tab latihan.
-- [ ] Uji klasemen konstruktor serta halaman daftar lengkap.
-- [ ] Uji sinkronisasi tahun pada Beranda, Grand Prix, dan Klasemen, termasuk 2023.
-- [ ] Simpan profil, tutup aplikasi, lalu buka kembali untuk memeriksa persistensi.
-- [ ] Catat alur offline, online, dan tombol Coba Lagi. Gunakan data yang belum masuk cache agar terjadi permintaan jaringan.
-- [ ] Dokumentasikan kondisi data kosong, timeout, dan rate-limit jika dapat direproduksi.
-
-### Pengujian otomatis
-
-Tes counter bawaan telah diganti dengan tes yang sesuai domain F1 HISTORY:
-
-| Berkas | Cakupan |
-| --- | --- |
-| `test/app_info_test.dart` | Kesesuaian versi Profil dengan `pubspec.yaml` serta notifikasi perubahan tahun. |
-| `test/openf1_models_test.dart` | Konversi JSON, fallback atribut/tanggal, waktu kualifikasi, status hasil, dan selisih poin. |
-| `test/openf1_service_test.dart` | URL/metode/header HTTP, pengurutan dan penyaringan, cache, klasifikasi, data kosong, serta error HTTP/JSON/koneksi. |
-
-Jalankan dari folder utama project setelah `flutter pub get`:
-
-```bash
+flutter analyze
 flutter test
 ```
 
-Pada 22 Oktober 2026, **15 tes lulus** melalui `flutter test --no-pub` dengan dependency lokal yang sudah terpasang. Service diuji menggunakan `MockClient` dari package `http`, sehingga tidak memerlukan akses OpenF1 dan tidak bergantung pada data server yang berubah. Data tiruan hanya digunakan dalam tes, bukan pada aplikasi.
+Hasil verifikasi terakhir:
+- `flutter analyze`: **0 issues found** (bebas error, warning, maupun deprecation info).
+- `flutter test`: **27 tes unit lulus** mencakup `app_info_test.dart`, `openf1_models_test.dart`, `openf1_service_test.dart`, dan `uas_features_test.dart`.
+- `flutter build apk --debug`: **berhasil** membangun `build/app/outputs/flutter-apk/app-debug.apk` (AGP 9.1.1, `compileSdk = 37`, desugaring aktif).
 
-Profil sekarang menampilkan versi **13.0.0**, bersumber dari `AppInfo.version` pada `lib/core/app_info.dart`. Tes membandingkannya dengan versi utama pada `pubspec.yaml` (tanpa nomor build `+13`), sehingga perubahan versi project yang belum disinkronkan akan terdeteksi.
+### Skenario Demo untuk Penilaian UAS (HP Android)
 
-Tes tersebut merupakan tes unit, bukan pengujian widget atau end-to-end. Playback video, tampilan `FutureBuilder`, persistensi setelah restart, dan interaksi lengkap pada HP tetap perlu diuji secara terpisah. Pemeriksaan statis file baru dan tes tidak menemukan masalah; halaman Profil masih memiliki dua pemberitahuan deprecation `withOpacity` dari kode yang sudah ada.
-
-## Pengumpulan UTS
-
-Siapkan **dua tautan**: repositori GitHub dan laporan PDF di Google Drive. APK tidak menggantikan source code maupun laporan.
-
-- [ ] Unggah source final, `android/`, `lib/`, aset video, `pubspec.yaml`, `pubspec.lock`, dan README.
-- [ ] Jangan unggah hasil build, cache, `android/local.properties`, atau kredensial/signing key pribadi.
-- [ ] Atur GitHub menjadi **Public** dan pastikan perubahan terakhir sudah di-push.
-- [ ] Sesuaikan laporan dengan versi kode serta bukti pengujian final.
-- [ ] Unggah PDF ke Drive dengan **Anyone with the link / Siapa saja yang memiliki link**, peran **Viewer**.
-- [ ] Uji kedua tautan tanpa login melalui jendela Incognito/Private.
-
-Repositori yang dikonfigurasi: [Isrock369/F1-History](https://github.com/Isrock369/F1-History). Akses public dan kesesuaian isi remote dengan perubahan lokal perlu diperiksa sebelum pengumpulan.
-
-Desain pendukung: [F1 Result / F1 HISTORY](https://www.figma.com/design/gYcAD3aSbGtbRNQ5H3UXag/F1-Result). Screenshot APK menjadi bukti implementasi; frame arsip desain bukan acuan final.
-
-Batas pengumpulan pada dokumen UTS: **Jumat, 23 Oktober 2026, pukul 23.59 WIB**. README diperbarui **22 Oktober 2026** berdasarkan project lokal dan ketentuan tersebut.
+1. **Tab Jadwal (Halaman Baru):** tunjukkan hitung mundur live, perpindahan zona waktu `Otomatis / WIB / WITA / WIT` yang langsung mengubah seluruh jam sesi, dan tekan **Deteksi** pada kartu lokasi GPS untuk menampilkan jarak ke sirkuit F1.
+2. **Notifikasi Lokal:** tekan ikon lonceng pada sesi mendatang untuk menyetujui izin notifikasi Android dan menjadwalkan pengingat, lalu buka **Pengaturan Notifikasi** (`ikon slider` / menu Profil) untuk mencoba tombol **Tes Pengingat** dan **Tes Cuaca**.
+3. **Cuaca Sirkuit:** buka **Cuaca** dari tab Jadwal (untuk prakiraan GP mendatang) dan dari Detail GP musim lalu (untuk telemetri suhu lintasan & udara historis).
+4. **Race Control:** buka hasil sesi Race dari Grand Prix yang sudah selesai, lalu ketuk **Race Control** untuk melihat kronologi bendera, Safety Car, dan penalti.

@@ -3,6 +3,7 @@ import '../core/theme.dart';
 import '../core/formatters.dart';
 import '../core/navigation.dart';
 import '../models/openf1_models.dart';
+import '../services/reminder_service.dart';
 
 BoxDecoration f1Card({double radius = 16, Color color = AppColors.surface}) => BoxDecoration(
       color: color,
@@ -61,7 +62,7 @@ class PrimaryButton extends StatelessWidget {
           onPressed: onTap,
           style: FilledButton.styleFrom(
             backgroundColor: AppColors.red,
-            disabledBackgroundColor: AppColors.red.withOpacity(.45),
+            disabledBackgroundColor: AppColors.red.withValues(alpha: .45),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(height > 50 ? 16 : 8),
             ),
@@ -318,7 +319,7 @@ class FeaturedMeetingCard extends StatelessWidget {
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                       colors: [
-                        accent.withOpacity(.26),
+                        accent.withValues(alpha: .26),
                         AppColors.surface2,
                         AppColors.bg,
                       ],
@@ -333,7 +334,7 @@ class FeaturedMeetingCard extends StatelessWidget {
                     meeting.countryCode.isEmpty ? 'F1' : meeting.countryCode,
                     style: AppText.mono(
                       72,
-                      color: Colors.white.withOpacity(.035),
+                      color: Colors.white.withValues(alpha: .035),
                       weight: FontWeight.w900,
                     ),
                   ),
@@ -362,7 +363,7 @@ class FeaturedMeetingCard extends StatelessWidget {
                     child: Icon(
                       Icons.route_rounded,
                       size: 72,
-                      color: Colors.white.withOpacity(.10),
+                      color: Colors.white.withValues(alpha: .10),
                     ),
                   ),
                 const DecoratedBox(
@@ -395,9 +396,9 @@ class FeaturedMeetingCard extends StatelessWidget {
                     constraints: const BoxConstraints(minWidth: 42),
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     decoration: BoxDecoration(
-                      color: AppColors.bg.withOpacity(.78),
+                      color: AppColors.bg.withValues(alpha: .78),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: Colors.white.withOpacity(.08)),
+                      border: Border.all(color: Colors.white.withValues(alpha: .08)),
                     ),
                     alignment: Alignment.center,
                     child: meeting.countryFlag.isNotEmpty
@@ -437,7 +438,7 @@ class FeaturedMeetingCard extends StatelessWidget {
                               shape: BoxShape.circle,
                               boxShadow: [
                                 BoxShadow(
-                                  color: accent.withOpacity(.55),
+                                  color: accent.withValues(alpha: .55),
                                   blurRadius: 9,
                                 ),
                               ],
@@ -751,45 +752,74 @@ class AppBottomNav extends StatelessWidget {
   static const items = [
     (Icons.adjust, 'Beranda'),
     (Icons.sports_score_outlined, 'Grand Prix'),
+    (Icons.notifications_active_outlined, 'Jadwal'),
     (Icons.emoji_events_outlined, 'Klasemen'),
     (Icons.sports_motorsports_outlined, 'Profil'),
   ];
 
   @override
-  Widget build(BuildContext context) => Container(
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          border: Border(top: BorderSide(color: AppColors.border)),
-        ),
-        padding: const EdgeInsets.fromLTRB(12, 9, 12, 8),
-        child: SafeArea(
-          top: false,
-          child: Row(
-            children: List.generate(items.length, (i) {
-              final on = i == active;
-              return Expanded(
-                child: InkWell(
-                  onTap: () {
-                    ShellNav.index.value = i;
-                    if (nested) Navigator.of(context).popUntil((r) => r.isFirst);
-                  },
-                  borderRadius: BorderRadius.circular(10),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 3),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(items[i].$1, size: 24, color: on ? AppColors.red : AppColors.muted),
-                        const SizedBox(height: 4),
-                        Text(items[i].$2, style: AppText.caption(on ? AppColors.red : AppColors.muted)),
-                        const SizedBox(height: 4),
-                        Container(width: 16, height: 2, color: on ? AppColors.red : Colors.transparent),
-                      ],
+  Widget build(BuildContext context) => ValueListenableBuilder<Map<int, ReminderEntry>>(
+        valueListenable: reminders.entries,
+        builder: (context, reminderMap, _) => Container(
+          decoration: const BoxDecoration(
+            color: AppColors.surface,
+            border: Border(top: BorderSide(color: AppColors.border)),
+          ),
+          padding: const EdgeInsets.fromLTRB(6, 9, 6, 8),
+          child: SafeArea(
+            top: false,
+            child: Row(
+              children: List.generate(items.length, (i) {
+                final on = i == active;
+                final showDot = i == ShellTab.schedule && reminderMap.isNotEmpty;
+                return Expanded(
+                  child: InkWell(
+                    onTap: () {
+                      ShellNav.index.value = i;
+                      if (nested) Navigator.of(context).popUntil((r) => r.isFirst);
+                    },
+                    borderRadius: BorderRadius.circular(10),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 3),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Icon(items[i].$1, size: 22, color: on ? AppColors.red : AppColors.muted),
+                              if (showDot)
+                                Positioned(
+                                  right: -3,
+                                  top: -2,
+                                  child: Container(
+                                    width: 7,
+                                    height: 7,
+                                    decoration: const BoxDecoration(
+                                      color: AppColors.red,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            items[i].$2,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.caption(on ? AppColors.red : AppColors.muted)
+                                .copyWith(fontSize: 11),
+                          ),
+                          const SizedBox(height: 4),
+                          Container(width: 16, height: 2, color: on ? AppColors.red : Colors.transparent),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              );
-            }),
+                );
+              }),
+            ),
           ),
         ),
       );

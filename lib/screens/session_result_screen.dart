@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import '../core/app_settings.dart';
+import '../core/navigation.dart';
 import '../core/theme.dart';
 import '../core/formatters.dart';
 import '../models/openf1_models.dart';
 import '../services/openf1_service.dart';
 import '../widgets/f1_widgets.dart';
+import 'circuit_weather_screen.dart';
+import 'race_control_screen.dart';
 
 class SessionData {
   final List<SessionResult> results;
@@ -42,6 +46,17 @@ class _SessionResultScreenState extends State<SessionResultScreen> {
     super.initState();
     activeSession = widget.session;
     future = _initialLoad();
+    AppSettings.timeZoneMode.addListener(_onTimeZoneChanged);
+  }
+
+  @override
+  void dispose() {
+    AppSettings.timeZoneMode.removeListener(_onTimeZoneChanged);
+    super.dispose();
+  }
+
+  void _onTimeZoneChanged() {
+    if (mounted) setState(() {});
   }
 
   Future<SessionData> _initialLoad() async {
@@ -85,7 +100,7 @@ class _SessionResultScreenState extends State<SessionResultScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        bottomNavigationBar: const AppBottomNav(active: 1, nested: true),
+        bottomNavigationBar: const AppBottomNav(active: ShellTab.grandPrix, nested: true),
         body: SafeArea(
           child: Column(
             children: [
@@ -127,13 +142,93 @@ class _SessionResultScreenState extends State<SessionResultScreen> {
 
 class _BaseTop extends StatelessWidget {
   final SessionResultScreen widget;
-  const _BaseTop(this.widget);
+  final Session session;
+  const _BaseTop(this.widget, this.session);
   @override
   Widget build(BuildContext context) => Column(
         children: [
           EventContextCard(meeting: widget.meeting, round: widget.round, total: widget.total),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _SessionMetaAction(
+                  icon: Icons.cloud_outlined,
+                  color: const Color(0xFF42A5F5),
+                  label: 'Cuaca Sirkuit',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => CircuitWeatherScreen(
+                        meeting: widget.meeting,
+                        round: widget.round,
+                        total: widget.total,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _SessionMetaAction(
+                  icon: Icons.flag_outlined,
+                  color: AppColors.gold,
+                  label: 'Race Control',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => RaceControlScreen(
+                        meeting: widget.meeting,
+                        session: session,
+                        round: widget.round,
+                        total: widget.total,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 12),
         ],
+      );
+}
+
+class _SessionMetaAction extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String label;
+  final VoidCallback onTap;
+  const _SessionMetaAction({
+    required this.icon,
+    required this.color,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: f1Card(radius: 12),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 17, color: color),
+              const SizedBox(width: 7),
+              Flexible(
+                child: Text(
+                  label,
+                  style: AppText.caption(AppColors.text).copyWith(fontWeight: FontWeight.w600),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        ),
       );
 }
 
@@ -150,7 +245,7 @@ class _RaceBody extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
       children: [
-        _BaseTop(widget),
+        _BaseTop(widget, session),
         const SizedBox(height: 18),
         SectionHeading(title: 'Race · ${widget.meeting.location}', action: 'Selesai'),
         const SizedBox(height: 5),
@@ -253,7 +348,7 @@ class _QualiBody extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
       children: [
-        _BaseTop(widget),
+        _BaseTop(widget, session),
         const SizedBox(height: 18),
         SectionHeading(title: 'Kualifikasi', action: 'Selesai'),
         const SizedBox(height: 5),
@@ -412,7 +507,7 @@ class _PracticeBody extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
       children: [
-        _BaseTop(widget),
+        _BaseTop(widget, session),
         const SizedBox(height: 12),
         if (practiceSessions.isNotEmpty) _PracticeSelector(sessions: practiceSessions, active: session, onSelect: onSelect),
         const SizedBox(height: 12),
