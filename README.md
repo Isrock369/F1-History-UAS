@@ -11,7 +11,7 @@ Aplikasi informasi Formula 1 berbasis **Flutter dan Dart** yang dikembangkan dar
 | Program Studi | Teknik Informatika |
 | Fakultas | Sains dan Teknologi |
 | Universitas | Universitas Islam Negeri Maulana Malik Ibrahim Malang |
-| Mata Kuliah | Pemrograman Mobile |
+| Mata Kuliah | Mobile Programming Teori & Praktikum |
 | Tahun | 2026 |
 
 ## Deskripsi Singkat
